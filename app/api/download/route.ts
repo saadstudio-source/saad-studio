@@ -1,5 +1,8 @@
 import { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
 import { getFallbackUrls } from "@/lib/utils";
+import { isSafePublicHttpUrl } from "@/lib/security";
 import { execFile } from "child_process";
 import { promisify } from "util";
 import * as fs from "fs";
@@ -9,6 +12,7 @@ import { getFfmpegPath } from "@/lib/server/ffmpeg-path";
 import { isMp3Buffer, transcodeToMp3 } from "@/lib/server/audio-transcode";
 
 const execFileAsync = promisify(execFile);
+const MAX_DOWNLOAD_BYTES = 300 * 1024 * 1024;
 
 async function transcodeAudio(inputBuffer: any, inputExt: string, targetExt: string): Promise<any> {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "audio-transcode-"));
@@ -62,6 +66,11 @@ async function transcodeAudio(inputBuffer: any, inputExt: string, targetExt: str
 }
 
 export async function GET(req: NextRequest) {
+  const { userId } = await auth();
+  if (!userId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const { searchParams } = new URL(req.url);
   const targetUrl = searchParams.get("url");
   const filename = searchParams.get("filename") || "download";
@@ -78,8 +87,20 @@ export async function GET(req: NextRequest) {
 
     for (const rawUrl of urlsToTry) {
       try {
-        const fetchUrl = rawUrl.startsWith("/") ? `${req.nextUrl.origin}${rawUrl}` : rawUrl;
-        const response = await fetch(fetchUrl, { method: "GET" });
+        const isSameOriginPath = rawUrl.startsWith("/");
+        const fetchUrl = isSameOriginPath ? `${req.nextUrl.origin}${rawUrl}` : rawUrl;
+        if (!isSameOriginPath) {
+          if (!isSafePublicHttpUrl(fetchUrl)) continue;
+          const parsed = new URL(fetchUrl);
+          if (parsed.username || parsed.password) continue;
+        }
+        const response = await fetch(fetchUrl, {
+          method: "GET",
+          redirect: "manual",
+          signal: AbortSignal.timeout(60_000),
+        });
+        const contentLength = Number(response.headers.get("content-length") || 0);
+        if (contentLength > MAX_DOWNLOAD_BYTES) continue;
         if (response.ok) {
           res = response;
           finalTargetUrl = fetchUrl;
@@ -125,7 +146,11 @@ export async function GET(req: NextRequest) {
     if (filename.toLowerCase().endsWith(".mp3")) targetExt = "mp3";
     else if (filename.toLowerCase().endsWith(".wav")) targetExt = "wav";
 
-    let fileBuffer: Buffer = Buffer.from(await res.arrayBuffer());
+    const bodyBuffer = await res.arrayBuffer();
+    if (bodyBuffer.byteLength > MAX_DOWNLOAD_BYTES) {
+      return new Response("File is too large", { status: 413 });
+    }
+    let fileBuffer: Buffer = Buffer.from(bodyBuffer);
     let responseContentType = res.headers.get("Content-Type") || "application/octet-stream";
     if (srcExt === "mp4") responseContentType = "video/mp4";
     else if (srcExt === "mov") responseContentType = "video/quicktime";
@@ -178,6 +203,6 @@ export async function GET(req: NextRequest) {
     });
   } catch (err: any) {
     console.error("[api/download] Proxy error", err);
-    return new Response(`Download error: ${err.message}`, { status: 500 });
+    return new Response("Download failed", { status: 502 });
   }
 }
