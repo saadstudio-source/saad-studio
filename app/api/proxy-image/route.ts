@@ -17,6 +17,7 @@ import { auth } from "@clerk/nextjs/server";
 import { getFallbackUrls } from "@/lib/utils";
 
 const ALLOWED_SCHEMES = new Set(["http:", "https:"]);
+const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 
 /** Returns true only if the hostname is a real external host (basic SSRF guard). */
 function isSafeExternalHost(hostname: string): boolean {
@@ -103,6 +104,7 @@ export async function GET(req: NextRequest) {
       try {
         console.log("[api/proxy-image] Attempting fetch from:", fetchUrl);
         upstream = await fetch(fetchUrl, {
+          redirect: "manual",
           signal: AbortSignal.timeout(30_000),
           headers: {
             "User-Agent": "Mozilla/5.0 (compatible; NextJS-ImageProxy/1.0)",
@@ -134,7 +136,15 @@ export async function GET(req: NextRequest) {
       return new NextResponse("Upstream resource is not an image", { status: 415 });
     }
 
+    const contentLength = Number(upstream.headers.get("content-length") || 0);
+    if (contentLength > MAX_IMAGE_BYTES) {
+      return new NextResponse("Upstream image is too large", { status: 413 });
+    }
+
     const buffer = Buffer.from(await upstream.arrayBuffer());
+    if (buffer.byteLength > MAX_IMAGE_BYTES) {
+      return new NextResponse("Upstream image is too large", { status: 413 });
+    }
 
     return new NextResponse(buffer, {
       status: 200,

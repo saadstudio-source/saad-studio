@@ -114,6 +114,7 @@ export async function POST(req: NextRequest) {
         : sourceUrl;
 
       const response = await fetch(fetchUrl, {
+        redirect: "manual",
         signal: AbortSignal.timeout(45_000),
         headers: { "User-Agent": "Mozilla/5.0 (compatible; SaadStudioBatchDownload/1.0)" },
       });

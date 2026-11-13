@@ -50,6 +50,15 @@ function fixContentType(contentType: string | undefined, key: string): string {
   return contentType || "application/octet-stream";
 }
 
+function isSafeObjectKey(key: string): boolean {
+  const parts = key.split("/");
+  return (
+    parts.length >= 2 &&
+    /^(images|videos|audio|thumbnails|media)$/i.test(parts[0]) &&
+    parts.every((part) => part.length > 0 && part !== "." && part !== ".." && !part.includes("\\") && !part.includes("\0"))
+  );
+}
+
 export async function HEAD(
   req: NextRequest,
   { params }: { params: { path: string[] } }
@@ -62,6 +71,9 @@ export async function HEAD(
 
     const key = pathParts.join("/");
     const decodedKey = decodeURIComponent(key);
+    if (!isSafeObjectKey(decodedKey)) {
+      return new NextResponse("Not Found", { status: 404, headers: corsHeaders });
+    }
     const requestedPath = req.nextUrl.pathname;
 
     console.log(`[api/media HEAD] Requested Path: ${requestedPath}`);
@@ -106,6 +118,9 @@ export async function GET(
 
     const key = pathParts.join("/");
     const decodedKey = decodeURIComponent(key);
+    if (!isSafeObjectKey(decodedKey)) {
+      return new NextResponse("Not Found", { status: 404, headers: corsHeaders });
+    }
     const requestedPath = req.nextUrl.pathname;
     const range = req.headers.get("range") || undefined;
 
