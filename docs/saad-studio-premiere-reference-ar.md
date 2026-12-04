@@ -513,6 +513,31 @@
 - السبب: upscale ليس توليد صورة جديدة من المنصة، بل تعديل/تحسين على وسيط المستخدم الأصلي، وإضافة الشعار هنا تفسد أصل المستخدم.
 - مسارات الرصيد، التخزين، والتحقق من الروابط تبقى كما هي؛ التغيير محصور في عدم تغليف رابط WaveSpeed الناتج بطبقة watermark بعد انتهاء المهمة.
 
+## صفحة Smart CLI (2026-11-08)
+
+- تعمل الصفحة بنفس سلوك صفحة مرجعية لربط الوكلاء: تبويبات مع `?tab=`، زر ربط يفتح نافذة إضافة الموصل في Claude بالاسم والعنوان معبّأين، نافذة «How to connect?»، نص إعداد قابل للنسخ لـ Claude Code وCLI، أمثلة مع «Try in Claude»، وكتالوج presets مع صفحات تفاصيل `/smart-cli/[slug]`.
+- بيانات الـ presets وروابطها في `lib/smart-cli-presets.ts` وتستخدم فقط الأدوات الفعلية في `/api/smart-cli/mcp`؛ عند إضافة أداة أو حذفها حدّث الملف.
+
+## أدوات Smart CLI MCP — 18 أداة (2026-11-08)
+
+- كل أداة لها `title` و`annotations` (مواصفات MCP) حتى يصنّفها Claude: للقراءة فقط (10)، كتابة/صرف رصيد (7)، مدمّرة (1: `delete_generation`).
+- الأدوات الأساسية في `app/api/smart-cli/mcp/route.ts` والبقية في `lib/smart-cli-extra-tools.ts`. كل أداة تستدعي endpoint موجوداً تحت `/api/panel/*` بتوكن المستخدم نفسه، فيبقى الخادم هو من يفرض الصلاحيات والرصيد والسياسة.
+- أدوات الصرف: التوليد (صورة/ستوريبورد/فيديو/موسيقى)، `text_to_speech`، `post_produce_video` (Reap، يُحسب بالمدة فيجب تمرير `durationSec`). الرفع عبر `create_upload_url` فقط (رابط موقّع، لا تمر الملفات عبر MCP).
+- لم تُربط widgets الـ MCP Apps بالأدوات عمداً (أُلغي الربط مرتين بسبب رفض تلقائي على Claude Web).
+- ميزات الموقع التي تعمل بجلسة Clerk فقط (upscale وremove background وobject swap وface swap...) غير معروضة بعد، وتحتاج مسارات panel جديدة بتوكن.
+
+## عملاء Smart CLI وسياسة redirect_uri (2026-11-08)
+
+- العملاء المدعومون في الصفحة هم فقط من لهم مسار رسمي موثّق لخادم MCP بعيد: Claude، Claude Code (`claude mcp add --transport http`)، ChatGPT (Developer mode)، CLI، وGemini CLI وCursor وCodex CLI تحت تبويب Other. الأدلة في `lib/smart-cli-presets.ts` (`CONNECT_GUIDES`).
+- سياسة `redirect_uri` في `lib/smart-cli-redirect.ts`: https، أو http على loopback (`localhost` / `127.0.0.1` / `::1`)، أو `cursor://`. تُستعمل في `/api/smart-cli/oauth/approve` وفي صفحة الموافقة، وأي مخطط آخر (مثل `javascript:`) مرفوض.
+- خادم MCP يجيب على `GET` بـ `Accept: text/event-stream` برمز 405 (لا يوجد بث خادم→عميل). التوكن صالح 30 يوماً بلا refresh_token.
+
+## أصل Smart CLI / MCP خلف Caddy (2026-11-08)
+
+- على Contabo يرى Next العنوان `https://0.0.0.0:3000` في `request.url`، فكانت وثائق OAuth (`/.well-known/oauth-*`) وترويسة `WWW-Authenticate` في `/api/smart-cli/mcp` تعلن هذا العنوان الداخلي ويفشل ربط Claude.
+- المصدر الوحيد للأصل العام الآن هو `lib/smart-cli-origin.ts` (`getPublicOrigin`): `x-forwarded-host` ثم `Host` (مع تجاهل العناوين الداخلية)، تحويل `www` إلى النطاق الأساسي، ثم متغيرات البيئة، ثم `https://saadstudio.app`.
+- عنوان الموصل الرسمي: `https://saadstudio.app/api/smart-cli/mcp` (النطاق الأساسي، لأن `www` يُحوَّل 301 ولا يصلح لطلبات POST).
+
 ## أبعاد صور Smart CLI MCP (2026-09-04)
 
 - مسار `/api/smart-cli/mcp` لا يمرر قيم الصور كـlabels عامة فقط عند استدعاء `generate_image`.
@@ -5405,3 +5430,12 @@
   - Fresh verification: Deploy Manager 15/15, audio 37/37, TypeScript exit 0 (73.48s), production build exit 0 (271.88s). No workflow dispatch, paid request, production deployment, backup mutation, rollback, or force push occurred.
 - P0 Deploy Manager path correction — 2026-11-07
   - Direct SSH is the default production path again; GitHub Actions remains a secondary option. The unpublished release commit was amended locally to remove the accidental change that made Workflow dispatch primary. No server or backup operation was performed.
+- P0 approved push — 2026-11-07
+  - The approved two-commit fast-forward push completed from `52c6b5b` to `03950a9` on `migration/contabo`; no force push was used. Deploy Manager stayed the default Direct SSH path. The minimized app prevented a UI Preflight, so server/backup readiness is still not claimed.
+- P0 Next.js Route export fix — 2026-11-07
+  - `MAX_USER_PROFILES` is private in `app/api/profiles/route.ts`; this preserves the profile limit while satisfying Next.js 14 Route Module export validation. Local TypeScript and production build pass. Docker daemon was unavailable, so no Docker build or production operation was run.
+- P0 clean-commit build fix — 2026-11-07
+  - `useLanguage()` no longer receives an unsupported `isRTL` property in Drama Studio; RTL is derived from the existing `lang` value. Clean verification also fixed the invalid `CameraMovementEntry.name` reference in Explore. TypeScript and Production Build pass in the isolated commit copy; Docker daemon was unavailable.
+- P0 ربط النموذج بمكتبة الأصوات — 2026-11-07
+  - نافذة الأصوات في `public/stude/sound.html` تفصل الآن أصوات Gemini عن أصوات ElevenLabs بحسب نموذج TTS المحدد، وتمنع إرسال Voice ID من مزود مختلف. النموذج الافتراضي ElevenLabs يستخدم صوتاً موثقاً متوافقاً.
+- تصحيح ربط اختيار الصوت — 2026-12-04: بطاقة الصوت المضمنة تستخدم نفس سجل Rachel القانوني (`21m00Tcm4TlvDq8ikWAM`) المستخدم في كتالوج ElevenLabs، بدل التعارض القديم الذي كان يعرض Liam باسم ومعرّف Benjamin. تم تحديث نسختي `public/stude/sound.html` و`stude/sound.html`.

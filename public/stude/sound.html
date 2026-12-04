@@ -1083,15 +1083,15 @@ body{
         
         <!-- Scrollable embedded voice list -->
         <div class="voice-list-embedded" id="embeddedVoiceList">
-          <div class="embedded-voice-item active" onclick="selectEmbeddedVoice('LruHrtVF6PSyGItzMNHS', 'Liam', 'EN', 'Warm &amp; Friendly', '👨', '#1a3a2a', 'male', this)" id="voice_LruHrtVF6PSyGItzMNHS">
+          <div class="embedded-voice-item active" onclick="selectEmbeddedVoice('21m00Tcm4TlvDq8ikWAM', 'Rachel', 'EN', 'American', '👩', '#1a2a5a', 'female', this)" id="voice_21m00Tcm4TlvDq8ikWAM">
             <div class="voice-item-left">
-              <div class="voice-item-avatar" id="avatar_LruHrtVF6PSyGItzMNHS"></div>
+              <div class="voice-item-avatar" id="avatar_21m00Tcm4TlvDq8ikWAM"></div>
               <div class="voice-item-info">
-                <div class="voice-item-name">Liam</div>
-                <div class="voice-item-desc">Warm &amp; Friendly</div>
+                <div class="voice-item-name">Rachel</div>
+                <div class="voice-item-desc">American</div>
               </div>
             </div>
-            <button class="voice-preview-btn" data-voice-id="LruHrtVF6PSyGItzMNHS" onclick="previewVmVoice('LruHrtVF6PSyGItzMNHS', 'Liam', event)" title="Preview Voice">
+            <button class="voice-preview-btn" data-voice-id="21m00Tcm4TlvDq8ikWAM" onclick="previewVmVoice('21m00Tcm4TlvDq8ikWAM', 'Rachel', event)" title="Preview Voice">
               <svg width="10" height="10" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
             </button>
           </div>
@@ -1229,7 +1229,7 @@ body{
         
         <!-- Hidden elements to keep script compatibility -->
         <button id="voiceChipBtn" style="display:none"></button>
-        <span id="vpName" style="display:none">Liam</span>
+        <span id="vpName" style="display:none">Rachel</span>
         <span id="vpAvatar" style="display:none"></span>
         <button id="optGeminiModel" style="display:none"></button>
         <button id="optLang" style="display:none"></button>
@@ -2945,13 +2945,13 @@ document.addEventListener('DOMContentLoaded', function(){
   // Generate initial gold visualizer waveform on start
   buildOutputWaveform('voice');
   
-  // Highlighting active mockup voice "Liam"
-  const activeVoiceEl = document.getElementById('voice_LruHrtVF6PSyGItzMNHS');
+  // Keep the embedded card and the catalog on the same canonical voice record.
+  const activeVoiceEl = document.getElementById('voice_21m00Tcm4TlvDq8ikWAM');
   if (activeVoiceEl) activeVoiceEl.classList.add('active');
   
-  // Select Liam as default selected voice on load so generation works out-of-the-box
-  _vmSelectedId = 'LruHrtVF6PSyGItzMNHS';
-  _vmSelectedGender = 'male';
+  // Select the canonical ElevenLabs catalog voice on load.
+  _vmSelectedId = '21m00Tcm4TlvDq8ikWAM';
+  _vmSelectedGender = 'female';
 
   // Apply language from URL param or default
   const urlParams = new URLSearchParams(window.location.search);
