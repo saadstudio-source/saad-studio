@@ -137,6 +137,18 @@ function firstNumberParam(req: NextRequest, key: string, fallback: number, min: 
 function buildAssetTypeWhere(type: string): any {
   if (type === "image") {
     return {
+      // Image Studio must never receive audio/voice generations that were
+      // persisted with an incorrect type or an image-looking extension.
+      NOT: [
+        { type: { equals: "audio", mode: "insensitive" } },
+        { assetType: { contains: "audio", mode: "insensitive" } },
+        { assetType: { contains: "music", mode: "insensitive" } },
+        { assetType: { contains: "voice", mode: "insensitive" } },
+        { assetType: { contains: "tts", mode: "insensitive" } },
+        { modelUsed: { contains: "elevenlabs", mode: "insensitive" } },
+        { mediaUrl: { contains: "/audio/", mode: "insensitive" } },
+        { outputUrl: { contains: "/audio/", mode: "insensitive" } },
+      ],
       OR: [
         { type: { equals: "image", mode: "insensitive" } },
         { assetType: { contains: "image", mode: "insensitive" } },

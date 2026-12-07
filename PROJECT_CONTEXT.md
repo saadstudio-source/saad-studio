@@ -17447,3 +17447,4 @@ px tsc --noEmit --incremental false --pretty false still fails on pre-existing/o
 - Decision: allow `reference-thumbnails` as a valid media prefix; keep traversal protections unchanged. The existing storage runtime then reads the exact key from active Backblaze storage.
 - Error recorded: browser `Permissions policy violation: unload` is DevTools/extension noise and unrelated to the 404s.
 
+- Image/Audio separation correction — 2026-12-08: Image Studio requested `/api/assets?type=image`, but the image predicate could admit wrongly typed audio rows when they had an image-like URL/extension. Added explicit exclusions for audio/voice/music/TTS asset types, ElevenLabs models, and `/audio/` URLs. Gallery remains the cross-media surface; audio rows are not removed from storage or the Gallery.
