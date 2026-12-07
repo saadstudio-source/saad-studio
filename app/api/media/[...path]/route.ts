@@ -54,7 +54,7 @@ function isSafeObjectKey(key: string): boolean {
   const parts = key.split("/");
   return (
     parts.length >= 2 &&
-    /^(images|videos|audio|thumbnails|media)$/i.test(parts[0]) &&
+    /^(images|videos|audio|thumbnails|media|reference-thumbnails)$/i.test(parts[0]) &&
     parts.every((part) => part.length > 0 && part !== "." && part !== ".." && !part.includes("\\") && !part.includes("\0"))
   );
 }
